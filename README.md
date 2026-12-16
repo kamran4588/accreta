@@ -10,9 +10,9 @@
 </p>
 
 <p align="center">
-  <a href="https://YOUR-GITHUB-USERNAME.github.io/accreta/"><b>🌐 Website</b></a> ·
+  <a href="https://kamran4588.github.io/accreta/"><b>🌐 Website</b></a> ·
   <a href="../../releases/latest"><b>⬇ Download for Windows</b></a> ·
-  <a href="https://YOUR-GITHUB-USERNAME.github.io/accreta/app/">Try it in your browser</a> ·
+  <a href="https://kamran4588.github.io/accreta/app/">Try it in your browser</a> ·
   <a href="#privacy">Privacy</a> ·
   <a href="docs/Accreta-Brand-Guide.pdf">Brand guide (PDF)</a>
 </p>
