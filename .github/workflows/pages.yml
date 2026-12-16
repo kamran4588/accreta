@@ -1,0 +1,46 @@
+name: Website
+
+# Publishes the Accreta download website to GitHub Pages:
+#   /      the website (site/)
+#   /app/  Accreta itself, running in the browser with sample data (ui/)
+on:
+  push:
+    branches: [main]
+    paths: ['site/**', 'ui/**', 'docs/images/**', '.github/workflows/pages.yml']
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Put the website together
+        run: |
+          mkdir -p _site/images _site/fonts
+          cp -r site/. _site/
+          cp -r ui _site/app
+          cp docs/images/*.jpg docs/images/*.gif _site/images/
+          cp docs/brand/accreta-app-icon.png _site/images/icon.png
+          cp ui/fonts/*.woff2 _site/fonts/
+          # LinkedIn, WhatsApp and X need the preview image as a full address.
+          OWNER="${GITHUB_REPOSITORY_OWNER,,}"; REPO="${GITHUB_REPOSITORY#*/}"
+          BASE="https://$OWNER.github.io/$REPO"
+          sed -i "s#content=\"images/#content=\"$BASE/images/#g; s#__SITE_URL__#$BASE/#g" _site/index.html
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4
