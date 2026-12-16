@@ -1,0 +1,1041 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Accreta — screen time, as land</title>
+<meta name="claude:search" content="A floating low-poly island where every app you use rises as a snow-capped mountain sized by its screen time, with a lake, trees and drifting clouds. Pick any day from a week strip or calendar to see that day's usage, an hour-by-hour bar chart and top apps, or switch to a running total. Frosted-glass interface like a calm wellness app crossed with a screen time report. Tap any app for its own hour-by-hour and day-by-day breakdown. It is the same screen used by the Accreta desktop and Android apps.">
+<style>
+@font-face{font-family:Jakarta;font-weight:400;font-display:swap;src:url(fonts/plus-jakarta-sans-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:Jakarta;font-weight:500;font-display:swap;src:url(fonts/plus-jakarta-sans-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:Jakarta;font-weight:600;font-display:swap;src:url(fonts/plus-jakarta-sans-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:Jakarta;font-weight:700;font-display:swap;src:url(fonts/plus-jakarta-sans-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:Instrument;font-weight:400;font-display:swap;src:url(fonts/instrument-serif-latin-400-normal.woff2) format("woff2")}
+:root{color-scheme:light;--bg:#eef4fa;--ink:#15202b;--mute:#647284;--line:rgba(21,32,43,.08);--glass:rgba(255,255,255,.64);--rim:rgba(255,255,255,.88);--blue:#3a86f7;--mint:#1fa97a;--shadow:0 18px 50px rgba(40,78,122,.13),0 2px 6px rgba(40,78,122,.06)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Jakarta,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+.serif{font-family:Instrument,Georgia,serif;font-weight:400;letter-spacing:-.01em}
+.glass{background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5);border:1px solid var(--rim);border-radius:28px;box-shadow:var(--shadow)}
+button,.btn{font:600 14px Jakarta,sans-serif;color:var(--ink);background:rgba(255,255,255,.72);border:1px solid var(--rim);border-radius:999px;min-height:44px;padding:0 16px;cursor:pointer;box-shadow:0 2px 8px rgba(40,78,122,.08);display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button:hover{background:#fff}button:disabled{opacity:.35;cursor:default}
+.dark{background:var(--ink);color:#fff;border-color:var(--ink)}.dark:hover{background:#26323e}
+:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+.chip{display:inline-flex;align-items:center;gap:3px;font:600 12px Jakarta,sans-serif;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.8);border:1px solid var(--rim);white-space:nowrap}
+.chip.up{color:#c2410c}.chip.down{color:#0f8a5f}
+.dot{width:8px;height:8px;border-radius:50%;flex:none;display:inline-block}
+.k{font-size:12.5px;color:var(--mute);display:flex;justify-content:space-between;align-items:center;gap:8px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+:root{--gut:24px;--top:100px;--cw:336px}
+.stage{position:relative;height:100svh;min-height:640px;overflow:hidden}
+.view{position:absolute;inset:0;z-index:0}
+#gl{position:absolute;inset:0}#gl canvas{display:block;touch-action:none}
+.tags{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.tag{position:absolute;left:0;top:0;pointer-events:auto;cursor:pointer;white-space:nowrap;font-size:12px;line-height:1.2;padding:6px 11px 6px 9px;border-radius:999px;background:rgba(255,255,255,.82);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--rim);box-shadow:0 4px 14px rgba(40,78,122,.12);display:flex;gap:6px;align-items:center;will-change:transform}
+.tag b{font-weight:600}.tag span{color:var(--mute)}
+.tag.on{background:#fff;box-shadow:0 0 0 2px var(--blue),0 8px 20px rgba(40,78,122,.18)}
+.tag.hint{pointer-events:none;background:rgba(255,255,255,.55);color:var(--mute);font-size:11px;font-weight:600;padding:4px 10px;box-shadow:none}
+.glass{background:rgba(255,255,255,.74)}
+.card{padding:20px 22px;border-radius:24px}
+.ct{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:0}
+.ct b{font:400 20px/1.1 Instrument,Georgia,serif;letter-spacing:-.01em}
+.ct span{font-size:12px;color:var(--mute)}
+/* summary: compact, top left */
+.lcol{position:absolute;top:var(--top);left:var(--gut);width:var(--cw);display:flex;flex-direction:column;gap:14px;z-index:2}
+.hero{padding:22px 24px}
+.back{min-height:38px;padding:0 14px 0 10px;margin:0 0 14px;gap:6px}.back svg{width:16px;height:16px}.back[hidden]{display:none}
+#dayName{margin:0 0 6px;font-size:12.5px;color:var(--mute)}
+h1{font-size:30px;line-height:1.06;margin:0}
+.big{display:flex;align-items:flex-end;gap:6px;margin-top:16px}
+.big .n{font:400 58px/.82 Jakarta,sans-serif;letter-spacing:-.05em}
+.big .u{font:400 20px/1 Jakarta,sans-serif;color:var(--mute);margin-bottom:1px}
+.big .who{margin-left:auto;text-align:right;display:grid;gap:5px;justify-items:end}
+.big .who b{font-size:12px;color:var(--mute);font-weight:500}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:18px 0 0;border-top:1px solid var(--line);padding-top:14px}
+.stats div{padding:0 10px;border-left:1px solid var(--line)}
+.stats div:first-child{padding-left:0;border-left:0}
+.stats dt{font-size:11.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stats dd{margin:3px 0 1px;font-weight:600;font-size:15px;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stats small{display:block;font-size:11.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.note{margin:14px 0 0;font-size:11.5px;color:var(--mute)}
+/* details: slim right column */
+.rcol{position:absolute;top:var(--top);right:var(--gut);width:var(--cw);display:flex;flex-direction:column;gap:14px;z-index:2}
+.hours{display:flex;align-items:flex-end;gap:2px;height:58px;margin:16px 0 6px}
+.hours div{flex:1;border-radius:3px 3px 1px 1px;background:linear-gradient(#9cc6ff,#3a86f7);min-height:3px}
+.hours div.pk{background:linear-gradient(#ffc5a3,#f07a3a)}
+.hours div.z{background:rgba(21,32,43,.07)}
+.hx{display:flex;justify-content:space-between;font-size:10.5px;color:var(--mute)}
+.hnote{margin:10px 0 0;font-size:12.5px;color:var(--mute)}.hnote b{color:var(--ink);font-weight:600}
+.split{display:flex;height:6px;border-radius:3px;overflow:hidden;margin:14px 0 8px;gap:2px}
+.split div{border-radius:3px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11.5px;color:var(--mute);margin-bottom:4px}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.tops{display:grid;gap:12px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.tops p{cursor:pointer;border-radius:8px;margin:0 -6px;padding:2px 6px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 10px;align-items:center;font-size:13.5px}
+.tops p:hover{background:rgba(255,255,255,.7)}
+.tops b{display:flex;gap:8px;align-items:center;font-weight:500;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.tops span{color:var(--mute);font-variant-numeric:tabular-nums;font-size:12.5px}
+.tops i{grid-column:1/-1;height:3px;border-radius:2px;background:rgba(21,32,43,.07);overflow:hidden;display:block}
+.tops i u{display:block;height:100%;border-radius:2px}
+.empty{color:var(--mute);font-size:13px;margin:8px 0 2px}
+/* timeline: one slim bar, centred under the island */
+.dock{padding:16px 18px;border-radius:24px}
+.drow{display:flex;align-items:center;gap:14px}
+#play{width:40px;height:40px;min-height:0;padding:0;flex:none;border-radius:50%;box-shadow:0 6px 16px rgba(21,32,43,.2)}
+#play svg{width:15px;height:15px}
+.curve{position:relative;flex:1;height:40px;border-radius:12px}
+.curve:focus-within{outline:2px solid var(--blue);outline-offset:4px}
+#curve{display:block;width:100%;height:40px;overflow:visible}
+#day{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize}
+.week{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.wnav{width:30px;min-height:40px;padding:0;flex:none;box-shadow:none;background:transparent;border-color:transparent}
+.wnav svg{width:15px;height:15px}
+.days{display:flex;gap:2px;flex:1 1 0;justify-content:space-between;min-width:0}
+.days button{flex:1 1 0;max-width:52px;min-width:0;flex-direction:column;gap:0;min-height:44px;padding:3px 0;border-radius:14px;background:transparent;border-color:transparent;box-shadow:none}
+.days button:hover:not(:disabled){background:rgba(255,255,255,.75)}
+.days button small{font-size:10.5px;color:var(--mute);font-weight:500}
+.days button b{font-size:14px;font-weight:600}
+.days button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink);box-shadow:0 6px 14px rgba(21,32,43,.2)}
+.days button[aria-pressed=true] small{color:rgba(255,255,255,.7)}
+.days button.today:not([aria-pressed=true]) b{color:var(--blue)}
+.tools{flex:1 1 100%;display:flex;gap:6px;align-items:center;margin-top:8px;padding-top:12px;border-top:1px solid var(--line)}
+.tools .seg{flex:1 1 0;min-width:0}.tools .seg button{flex:1}
+#wlabel{display:none}
+.pick{position:relative;width:40px;min-height:40px;padding:0}
+.pick svg{width:17px;height:17px}
+.pick input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+#todayB{min-height:40px;padding:0 14px}
+.seg{display:flex;padding:3px;border-radius:999px;background:rgba(21,32,43,.06)}
+.seg button{background:none;border:0;box-shadow:none;min-height:34px;padding:0 12px;color:var(--mute);font-size:13px}
+.seg button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 2px 8px rgba(40,78,122,.12)}
+.ib{width:40px;min-height:40px;padding:0}.ib svg{width:17px;height:17px}
+.ib[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.err{position:absolute;inset:42% 10% auto;text-align:center;color:var(--mute)}
+.mapctl{position:absolute;left:50%;bottom:var(--gut);transform:translateX(-50%);display:flex;align-items:center;gap:4px;padding:6px;border-radius:999px;z-index:2}
+.mapctl button{width:40px;min-height:40px;padding:0;background:transparent;border-color:transparent;box-shadow:none;border-radius:50%}
+.mapctl button:hover{background:rgba(255,255,255,.85)}
+.mapctl button[aria-pressed=true]{background:var(--ink);color:#fff}
+.mapctl svg{width:18px;height:18px}
+.mapctl i{width:1px;height:22px;background:var(--line);margin:0 4px}
+.view.moving canvas{cursor:grab}.view.moving canvas:active{cursor:grabbing}
+@media(min-width:1101px) and (max-width:1360px){:root{--cw:316px}}
+@media(min-width:1101px) and (max-height:820px){:root{--top:92px}.note{display:none}.hours{height:44px}.tops{gap:9px}.stats{margin-top:14px;padding-top:12px}.big{margin-top:12px}.big .n{font-size:50px}h1{font-size:27px}.curve,#curve{height:32px}}
+@media(max-width:1100px){
+ .stage{height:auto;min-height:0;display:flex;flex-direction:column;gap:14px;padding:calc(84px + env(safe-area-inset-top)) 14px 14px}
+ .rcol,.mapctl{position:relative;inset:auto;width:auto;left:auto;right:auto;top:auto;bottom:auto;transform:none}
+ .lcol{display:contents}.mapctl{order:4;align-self:center;margin-top:-6px}
+ .hero{order:2}.view{position:relative;order:3;height:min(520px,92vw);margin:0 -14px}
+ .dock{order:5;padding:14px}
+ .rcol{order:6;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+}
+</style>
+<style>
+body{background:radial-gradient(55% 45% at 18% 12%,#d6eaff 0,transparent 70%),radial-gradient(45% 40% at 88% 18%,#e0f6ec 0,transparent 70%),radial-gradient(55% 45% at 50% 100%,#fde8db 0,transparent 70%),linear-gradient(#e6f0fa,#f5f9fc);background-attachment:fixed;min-height:100svh}
+.topnav{position:fixed;top:20px;left:var(--gut);right:var(--gut);height:52px;display:flex;align-items:center;gap:10px;z-index:30;pointer-events:none}
+.topnav>*{pointer-events:auto}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;letter-spacing:-.01em;margin-right:22px;color:var(--ink);text-decoration:none}
+.brand svg{width:26px;height:32px}.brand .wm{font-size:23px;font-weight:700;letter-spacing:-.05em;line-height:1}
+.tabs{display:flex;gap:10px}
+.pill{display:inline-flex;align-items:center;gap:8px;height:50px;padding:0 22px;border-radius:999px;background:rgba(255,255,255,.74);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.92);color:var(--ink);font-weight:500;font-size:14px;text-decoration:none;box-shadow:0 4px 14px rgba(40,78,122,.07);white-space:nowrap}
+.pill svg{width:18px;height:18px}
+a.pill:hover{background:#fff}
+a.pill.on{background:var(--ink);color:#fff;border-color:var(--ink);box-shadow:0 10px 22px rgba(21,32,43,.22)}
+.nright{margin-left:auto;display:flex;gap:10px;align-items:center}
+#live{display:none}
+#live .dot{background:var(--mint);box-shadow:0 0 0 4px rgba(31,169,122,.15)}
+#live.off .dot{background:#c3ccd6;box-shadow:none}
+.round{width:50px;padding:0;justify-content:center}
+.pg{display:none}
+body[data-page=island] #top{display:block}
+body[data-page=insights] #insights,body[data-page=settings] #settings{display:flex}
+@media(min-width:1101px){html,body{height:100%;overflow:hidden}}
+@media(max-width:1100px){
+ .topnav{top:0;left:0;right:0;height:auto;padding:calc(12px + env(safe-area-inset-top)) 14px 12px;background:linear-gradient(rgba(234,242,250,.96),rgba(234,242,250,.82));-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+ .brand{margin-right:auto;font-size:16px}.brand svg{width:22px;height:28px}.brand .wm{font-size:20px}
+ .tabs{gap:6px}.tabs .pill{height:44px;width:44px;padding:0;justify-content:center}.tabs .pill span{display:none}
+ .nright{margin-left:6px}#navDate{display:none}#live{height:44px;padding:0 12px}#live span:last-child{display:none}
+}
+</style>
+<nav class="topnav" aria-label="Main">
+  <a class="brand" href="#island"><svg viewBox="20 0 160 200" aria-hidden="true"><circle cx="100" cy="16" r="10" fill="#3A86F7"/><path d="M100 36L160 139.9H120L100 105.3L80 139.9H40Z" fill="#15202B"/><path d="M25 149.9H175L100 193.2Z" fill="#15202B"/></svg><span class="wm">accreta</span></a>
+  <div class="tabs">
+    <a class="pill" href="#island" data-p="island"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 19l6-9 4 5 3-4 5 8z"/></svg><span>Island</span></a>
+    <a class="pill" href="#insights" data-p="insights"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 19V11M12 19V5M19 19v-6"/></svg><span>Insights</span></a>
+    <a class="pill" href="#settings" data-p="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg><span>Settings</span></a>
+  </div>
+  <div class="nright">
+    <span class="pill" id="live"><span class="dot"></span><span id="liveTxt">Tracking</span></span>
+    <span class="pill" id="navDate"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="3" y="4.5" width="14" height="12" rx="3"/><path d="M3 8.5h14M7 2.5v4M13 2.5v4"/></svg><span id="navDateT"></span></span>
+  </div>
+</nav>
+<main class="stage pg" id="top">
+  <div class="view"><div id="gl"></div><div class="tags" id="tags"></div></div>
+  <div class="lcol">
+  <section class="hero card glass" aria-label="Summary">
+    <button class="back" id="backB" hidden><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 3L5 8l5 5"/></svg>All apps</button>
+    <p class="greet" hidden><span id="greet"></span></p>
+    <p id="dayName"></p>
+    <h1 class="serif" id="title">Your island</h1>
+    <div class="big"><span class="n" id="bigN">0</span><span class="u" id="bigU">h</span><span class="who"><b id="bigK">screen time</b><span id="bigV"></span></span></div>
+    <dl class="stats" id="stats"></dl>
+    <p class="note" id="src"></p>
+  </section>
+  <section class="dock glass" aria-label="Choose a day">
+    <div class="drow">
+      <button id="play" class="dark" aria-label="Play the last 30 days"><svg viewBox="0 0 20 20" fill="currentColor"><path id="playIcon" d="M5 3l12 7-12 7z"/></svg></button>
+      <div class="curve"><svg id="curve" aria-hidden="true"></svg><input id="day" type="range" min="0" max="0" value="0" aria-label="Scrub through days"></div>
+    </div>
+    <div class="week">
+      <button class="wnav" id="prevW" aria-label="Previous week"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 3L5 8l5 5"/></svg></button>
+      <div class="days" id="days" role="group" aria-label="Days of the week"></div>
+      <button class="wnav" id="nextW" aria-label="Next week"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 3l5 5-5 5"/></svg></button>
+      <div class="tools">
+        <span id="wlabel"></span>
+        <label class="btn pick" title="Pick a date"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="3" y="4.5" width="14" height="12" rx="3"/><path d="M3 8.5h14M7 2.5v4M13 2.5v4"/></svg><input type="date" id="dateIn" aria-label="Pick a date"></label>
+        <button id="todayB">Today</button>
+        <div class="seg" role="group" aria-label="Mountain height shows">
+          <button id="mDay" aria-pressed="true">Day</button>
+          <button id="mTotal" aria-pressed="false">Total</button>
+        </div>
+      </div>
+    </div>
+  </section>
+  </div>
+  <aside class="rcol" aria-label="Day details">
+    <div class="card glass"><p class="ct"><b>Hour by hour</b><span id="hDay"></span></p><div class="hours" id="hours"></div><div class="hx"><span>12a</span><span>6a</span><span>12p</span><span>6p</span><span>12a</span></div><p class="hnote" id="hNote"></p></div>
+    <div class="card glass tcard"><p class="ct"><b id="topK">Top apps</b><span id="topT"></span></p><div class="split" id="split"></div><div class="legend" id="legend"></div><span id="splitT" hidden></span><div class="tops" id="tops"></div></div>
+  </aside>
+  <div class="mapctl glass" role="toolbar" aria-label="Island view">
+    <button id="mvB" aria-pressed="false" title="Move: drag to slide the island (or right-drag any time)" aria-label="Move the island by dragging"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2v16M2 10h16M10 2L7.5 4.5M10 2l2.5 2.5M10 18l-2.5-2.5M10 18l2.5-2.5M2 10l2.5-2.5M2 10l2.5 2.5M18 10l-2.5-2.5M18 10l-2.5 2.5"/></svg></button>
+    <button id="spin" aria-pressed="true" title="Slowly rotate" aria-label="Slowly rotate the island"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M16 10a6 6 0 1 1-2-4.5"/><path d="M16 3v4h-4"/></svg></button>
+    <i></i>
+    <button id="zoutB" title="Zoom out" aria-label="Zoom out"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 10h12"/></svg></button>
+    <button id="zinB" title="Zoom in" aria-label="Zoom in"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 10h12M10 4v12"/></svg></button>
+    <i></i>
+    <button id="resetB" title="Back to the full island" aria-label="Reset the view"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3 8V3h5M17 12v5h-5M3 3l5 5M17 17l-5-5"/></svg></button>
+  </div>
+</main>
+
+<style>
+.page{position:relative;min-height:100svh;padding:100px var(--gut) var(--gut);flex-direction:column;gap:20px}
+@media(min-width:1101px){.page{height:100svh;min-height:640px;overflow:hidden}}
+.phead{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.eyebrow{color:var(--mute);font-size:13px;margin:0 0 4px}
+h2{font-size:clamp(32px,3.2vw,42px);line-height:1.02;margin:0}
+.psub{color:var(--mute);font-size:14px;margin:0}
+.panel{background:rgba(255,255,255,.78);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.92);border-radius:26px;padding:24px;box-shadow:0 14px 40px rgba(40,78,122,.07);display:flex;flex-direction:column;min-height:0}
+.panel h3{margin:0;font:400 22px/1.1 Instrument,Georgia,serif;display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.panel h3 span{font:400 12.5px Jakarta,sans-serif;color:var(--mute)}
+.igrid{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px}
+.icol{display:flex;flex-direction:column;gap:20px;min-height:0}
+.list{flex:1;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(46px,58px);column-gap:28px;row-gap:4px;margin-top:16px;overflow:hidden;align-content:start}
+.row{display:grid;grid-template-columns:minmax(0,7.5em) minmax(0,1fr) 3.8em 4.4em;gap:12px;align-items:center;width:100%;text-align:left;border-radius:12px;border:0;background:none;box-shadow:none;padding:0 8px;font-weight:500;min-height:46px;justify-content:stretch;font-size:14px}
+.row:hover,.row.on{background:rgba(255,255,255,.9)}
+.row .nm{display:flex;gap:9px;align-items:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:500}
+.track{height:4px;border-radius:2px;background:rgba(21,32,43,.07);overflow:hidden}
+.track div{height:100%;border-radius:2px}
+.row .h{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.row .c{text-align:right}
+#more{margin:10px 0 0;font-size:12.5px;color:var(--mute)}
+.ins{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:10px}
+.ins li{border-radius:18px;padding:14px 16px;background:linear-gradient(135deg,#f3f8ff,#fff);border:1px solid #e8f0fa}
+.ins li:nth-child(2){background:linear-gradient(135deg,#fff3ec,#fff);border-color:#fbe7dc}
+.ins li:nth-child(3){background:linear-gradient(135deg,#ecfaf3,#fff);border-color:#dcf3e7}
+.ins b{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font:400 22px/1.1 Instrument,serif;margin-bottom:3px}
+.ins span{color:var(--mute);font-size:13.5px}
+.chgP{flex:0 1 auto;overflow:hidden}.chgP .ins{min-height:0}
+.wk{flex:1 1 0;min-height:190px}
+@media(min-width:1101px) and (max-height:900px){.ins{gap:8px;margin-top:12px}.ins li{padding:10px 14px;border-radius:15px}.ins b{font-size:19px;margin-bottom:1px}.ins span{font-size:13px}.wk{min-height:170px}.wbars{margin-top:10px}}
+.wbars{flex:1;min-height:90px;display:flex;align-items:flex-end;gap:10px;margin-top:16px}
+.wbars button{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px;padding:0;border:0;background:none;box-shadow:none;border-radius:12px;min-height:0}
+.wbars u{display:block;width:100%;max-width:38px;border-radius:10px 10px 4px 4px;background:linear-gradient(#c9defc,#9cc2f7)}
+.wbars button.on u{background:linear-gradient(#5fa0ff,#2f74e6)}
+.wbars button:disabled{opacity:.35}
+.wbars small{font-size:11.5px;color:var(--mute)}.wbars em{font-style:normal;font-size:11.5px;font-weight:600}
+@media(max-width:1100px){.page{padding:calc(84px + env(safe-area-inset-top)) 14px 24px;gap:14px}.igrid{grid-template-columns:minmax(0,1fr)}.list{grid-template-columns:minmax(0,1fr);overflow:visible}.wk{min-height:220px}}
+@media(max-width:600px){.row{grid-template-columns:minmax(0,1fr) 3.8em 4.4em}.row .track{display:none}#listS{display:none}}
+</style>
+<section class="page pg" id="insights" aria-label="Insights">
+  <div class="phead"><div><p class="eyebrow">Insights</p><h2 class="serif">Read the landscape</h2></div><p class="psub" id="insDate"></p></div>
+  <div class="igrid">
+    <div class="panel"><h3><span style="font:inherit;color:inherit" id="listT">Mountains</span><span id="listS">tap one to open it on the island</span></h3><div class="list" id="list"></div><p id="more"></p></div>
+    <div class="icol">
+      <div class="panel chgP"><h3>What changed this week</h3><ul class="ins" id="ins"></ul></div>
+      <div class="panel wk"><h3>This week<span id="wkT"></span></h3><div class="wbars" id="wbars"></div></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px;align-items:start}
+.set{display:flex;align-items:center;gap:14px;padding:14px 0;border-top:1px solid rgba(21,32,43,.07)}
+.panel h3+.set{margin-top:8px;border-top:0}
+.set div{flex:1}.set b{display:block;font-size:15px;font-weight:600}.set span{color:var(--mute);font-size:13.5px}
+.sw{position:relative;width:52px;height:32px;flex:none;border-radius:999px;background:#d9e1ea;border:0;padding:0;min-height:0;box-shadow:none;transition:background .2s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.18);transition:transform .2s}
+.sw[aria-checked=true]{background:var(--mint)}.sw[aria-checked=true]::after{transform:translateX(20px)}
+.priv{display:grid;gap:14px;margin:16px 0 0;padding:0;list-style:none}
+.priv li{display:flex;gap:12px;align-items:flex-start;font-size:14px;color:var(--mute)}
+.priv li b{color:var(--ink);display:block;font-size:15px;font-weight:600}
+.priv svg{width:22px;height:22px;flex:none;color:var(--mint);margin-top:1px}
+.about{display:flex;align-items:center;gap:12px;margin:16px 0 14px}
+.about svg{width:34px;height:42px}.about .aboutIc{display:grid;place-items:center;width:52px;height:52px;border-radius:14px;background:#EEF4FA}.about b{display:block;font-size:16px}.about span{color:var(--mute);font-size:13px}
+.panel p.txt{margin:0;color:var(--mute);font-size:14px}
+footer{margin-top:auto;padding-top:16px;color:var(--mute);font-size:13px;text-align:center}
+footer p{margin:0}
+</style>
+<section class="page pg" id="settings" aria-label="Settings">
+  <div class="phead"><div><p class="eyebrow">Settings</p><h2 class="serif" id="setTitle">Your island, your data</h2></div></div>
+  <div class="sgrid">
+    <div class="panel" id="setMain"></div>
+    <div class="panel">
+      <h3>Privacy</h3>
+      <ul class="priv">
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="10" width="14" height="10" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><div><b>Stays on this device</b>Usage is saved only on your computer or phone. Nothing is uploaded and there is no account.</div></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg><div><b>Only time, never content</b>Accreta notes which app is in front and for how long. It never reads what you type or see.</div></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12h14M12 5v14"/></svg><div><b>You're in control</b>Pause tracking or clear everything from here at any time.</div></li>
+      </ul>
+    </div>
+    <div class="panel">
+      <h3>About</h3>
+      <div class="about"><span class="aboutIc"><svg viewBox="20 0 160 200" aria-hidden="true"><circle cx="100" cy="16" r="10" fill="#3A86F7"/><path d="M100 36L160 139.9H120L100 105.3L80 139.9H40Z" fill="#15202B"/><path d="M25 149.9H175L100 193.2Z" fill="#15202B"/></svg></span><div><b>Accreta 1.0</b><span id="aboutWhere">Web preview</span></div></div>
+      <p class="txt">Your screen time as a living island. Every app becomes a mountain that grows with the minutes you spend in it.</p>
+    </div>
+  </div>
+  <footer id="foot"><p>© <span id="yr">2026</span> Mohammad Kamran Siddiqui</p></footer>
+</section>
+
+<style>
+.onb{position:fixed;inset:0;z-index:50;display:none;place-items:center;padding:20px;background:rgba(228,239,250,.55);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.onb.show{display:grid}
+.ocard{width:min(460px,100%);max-height:calc(100svh - 40px);overflow:auto;padding:30px 28px 24px;text-align:left}
+.ocard .art{height:150px;border-radius:22px;margin:-8px -6px 20px;background:radial-gradient(60% 70% at 50% 110%,#cfeec0 0,transparent 70%),linear-gradient(#cfe5fb,#eef6fd);display:grid;place-items:center}
+.ocard .art svg{width:200px}
+.ocard h2{margin:0 0 10px;font-size:38px}
+.ocard p{color:var(--mute);margin:0 0 18px;font-size:15px}
+.ocard .priv{margin-bottom:22px}
+.obtn{display:grid;gap:10px}
+.obtn button{min-height:52px;font-size:15px}
+.ocheck{display:flex;gap:10px;align-items:center;font-size:14px;margin:0 0 18px;cursor:pointer}
+.ocheck input{width:20px;height:20px;accent-color:var(--ink)}
+#oWait{display:none;font-size:13.5px;color:var(--mute);margin:12px 0 0;text-align:center}
+</style>
+<div class="onb" id="onb" role="dialog" aria-modal="true" aria-labelledby="oTitle">
+  <div class="ocard glass">
+    <div class="art"><svg viewBox="0 0 200 110" aria-hidden="true"><ellipse cx="100" cy="92" rx="82" ry="14" fill="#f4f0e8"/><ellipse cx="100" cy="86" rx="80" ry="13" fill="#7cbf45"/><path d="M48 86l26-50 14 22 12-30 34 58z" fill="#9b8c7c"/><path d="M88 58l12-30 9 16-8 6-5-5z" fill="#fff"/><path d="M66 50l8-14 6 10-6 3z" fill="#fff"/><ellipse cx="146" cy="88" rx="16" ry="4" fill="#5cb7e0"/><circle cx="38" cy="80" r="7" fill="#4f9e2c"/><circle cx="160" cy="78" r="6" fill="#69b236"/><circle cx="150" cy="30" r="9" fill="#fff"/><circle cx="160" cy="28" r="11" fill="#fff"/><circle cx="171" cy="31" r="8" fill="#fff"/></svg></div>
+    <h2 class="serif" id="oTitle">Grow your island</h2>
+    <p id="oText">Accreta turns your screen time into a living landscape. Every app you use becomes a mountain that grows with the minutes you spend in it.</p>
+    <ul class="priv">
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="10" width="14" height="10" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><div><b>Private by design</b>Your usage never leaves this device.</div></li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg><div><b>Only which app, and how long</b>Never what you type, read or watch.</div></li>
+    </ul>
+    <label class="ocheck" id="oLoginRow"><input type="checkbox" id="oLogin" checked> Start Accreta when my computer starts</label>
+    <div class="obtn">
+      <button class="dark" id="oAllow">Allow tracking</button>
+      <button id="oPreview">Look around with sample data</button>
+    </div>
+    <p id="oWait">Turn on Usage access for Accreta, then come back here.</p>
+  </div>
+</div>
+
+<script src="three.min.js"></script>
+<script src="OrbitControls.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const T = window.THREE;
+const CATS = {Entertainment:'#ef5d72', Social:'#f39a52', Code:'#1fb39a', Work:'#7a6cf0', Browsing:'#3a86f7', Games:'#e0a52a', Other:'#8b97a6'};
+const KEYS = {
+  Entertainment:['youtube','netflix','prime','hotstar','spotify','vlc','twitch','music','video','jiocinema','mx player'],
+  Games:['steam','game','epic','minecraft','valorant','pubg','bgmi','free fire','roblox','clash'],
+  Social:['instagram','whatsapp','discord','telegram','twitter','reddit','facebook','snapchat','linkedin','threads','messenger',' x'],
+  Code:['code','terminal','cmd','powershell','pycharm','idea','git','cursor','python','node','studio'],
+  Work:['excel','word','powerpnt','powerpoint','notion','figma','claude','chatgpt','outlook','teams','zoom','obsidian','acrobat','gmail','docs','sheets','slack','meet'],
+  Browsing:['chrome','edge','firefox','brave','opera','browser','safari']
+};
+const catOf = n => { const l = ' ' + n.toLowerCase(); for (const c in KEYS) if (KEYS[c].some(k => l.includes(k))) return c; return 'Other'; };
+const fmt = m => m <= 0 ? '0m' : m < 1 ? '<1m' : m < 60 ? Math.round(m) + 'm' : (m / 60).toFixed(m < 600 ? 1 : 0) + ' h';
+const dstr = d => d.toLocaleDateString(undefined, {weekday:'long', day:'numeric', month:'long'});
+const sstr = d => d.toLocaleDateString(undefined, {day:'numeric', month:'short'});
+const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const fromIso = s => { const [y, m, dd] = s.split('-').map(Number); return new Date(y, m - 1, dd); };
+const addDays = (dt, n) => new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() + n);
+const dayDiff = (a, b) => Math.round((fromIso(iso(b)) - fromIso(iso(a))) / 864e5);
+const hrLabel = h => (h % 12 || 12) + (h < 12 ? ' am' : ' pm');
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const hr = new Date().getHours();
+$('yr').textContent = new Date().getFullYear();
+let page = 'island';
+function go(p){
+  if (!['island', 'insights', 'settings'].includes(p)) p = 'island';
+  page = p; document.body.dataset.page = p; window.scrollTo(0, 0);
+  document.querySelectorAll('.tabs a').forEach(a => { const on = a.dataset.p === p; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  if (p === 'island') requestAnimationFrame(() => typeof size === 'function' && size());
+  if (p === 'insights') requestAnimationFrame(() => { if (typeof fitList === 'function') { fitList(); fitIns(); } });
+}
+window.addEventListener('hashchange', () => go(location.hash.slice(1)));
+go(location.hash.slice(1));
+$('greet').textContent = hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening';
+
+// ---------- native bridge: Windows app (window.terrain) or Android app (window.AndroidTerrain)
+const BR = window.terrain;
+const NATIVE = BR ? {
+  kind: 'desktop', state: () => BR.getState(), allow: o => BR.allow(o), usage: () => BR.getUsage(),
+  pause: p => BR.setPaused(p), login: v => BR.setLogin(v), exportCsv: () => BR.exportCsv(), clear: () => BR.clear(), onUpdate: cb => BR.onUpdate(cb)
+} : window.AndroidTerrain ? {
+  kind: 'android', state: async () => JSON.parse(AndroidTerrain.getState()), allow: async () => AndroidTerrain.requestAccess(), usage: async () => JSON.parse(AndroidTerrain.getUsage(30)),
+  onUpdate: cb => { setInterval(cb, 60000); window.terrainResume = cb; }
+} : null;
+document.documentElement.dataset.platform = NATIVE ? NATIVE.kind : 'web';
+$('aboutWhere').textContent = !NATIVE ? 'Web preview with sample data' : NATIVE.kind === 'desktop' ? 'Windows app' : 'Android app';
+
+// ---------- data
+const PROF = {
+  Code: [0,0,0,0,0,0,0,.2,.6,1,1.2,1.1,.6,.9,1.2,1.2,1,.8,.4,.3,.4,.3,.1,0],
+  Work: [0,0,0,0,0,0,0,.3,.8,1.2,1.2,1,.6,.9,1.1,1,.9,.7,.3,.2,.2,.1,0,0],
+  Entertainment: [.3,.1,0,0,0,0,0,.1,.1,.1,.1,.2,.5,.4,.2,.2,.3,.5,.8,1,1.3,1.4,1.1,.7],
+  Social: [.2,.1,0,0,0,0,.1,.5,.6,.4,.3,.4,.8,.6,.4,.4,.5,.7,.9,1,1,.9,.7,.4],
+  Games: [.2,0,0,0,0,0,0,0,0,0,.1,.3,.6,.7,.6,.5,.6,.8,1,1.2,1.4,1.2,.8,.4],
+  Browsing: [.1,0,0,0,0,0,0,.3,.6,.8,.8,.7,.6,.7,.7,.7,.7,.6,.5,.5,.6,.5,.3,.2],
+  Other: [0,0,0,0,0,0,0,.3,.5,.7,.7,.6,.5,.6,.6,.6,.6,.5,.4,.4,.4,.3,.2,.1]
+};
+function sample(){
+  const r = rng(7), N = 30, now = new Date(), days = [];
+  for (let i = N - 1; i >= 0; i--) days.push(addDays(now, -i));
+  const spec = [['YouTube',95,170,0],['VS Code',75,35,1.2],['Instagram',62,85,-.9],['Chrome',50,40,0],['Claude',30,22,1.5],['WhatsApp',35,45,0],['Netflix',10,85,0],['Terminal',25,10,1],['Figma',28,8,0],['Discord',18,42,0],['Notion',18,10,.5],['Steam',4,70,0],['Excel',15,2,-.6]];
+  const hours = days.map(() => new Array(24).fill(0));
+  const apps = spec.map(([name, wd, we, tr]) => {
+    const cat = catOf(name), p = PROF[cat], ps = p.reduce((a, b) => a + b, 0);
+    const ah = days.map(() => new Array(24).fill(0));
+    return {name, cat, hours: ah, mins: days.map((d, i) => {
+      const wk = d.getDay() % 6 === 0, t = i / (N - 1);
+      let m = Math.round((wk ? we : wd) * Math.max(.2, 1 + tr * .32 * (2 * t - 1)) * (.55 + r() * .9) * (name === 'Steam' && !wk && r() < .7 ? 0 : 1));
+      if (i === N - 1) m = Math.round(m * Math.min(1, (now.getHours() + now.getMinutes() / 60) / 22));
+      const w = p.map((x, h) => (i === N - 1 && h > now.getHours()) ? 0 : x * (.7 + r() * .6)), ws = w.reduce((a, b) => a + b, 0) || 1;
+      w.forEach((x, h) => { const v = m * x / ws; ah[i][h] = v; hours[i][h] += v; });
+      return m;
+    })};
+  });
+  return {days, apps, hours, label: 'Sample data · a made-up 30 days', sample: true};
+}
+// native/CSV format: {days: {'YYYY-MM-DD': {apps: {name: minutes}, hours: [24]}}, cats: {name: cat}, since}
+function fromStore(st, label){
+  const keys = Object.keys(st.days || {}).sort(), today = new Date();
+  const first = keys.length ? fromIso(keys[0]) : today, start = dayDiff(first, today) < 6 ? addDays(today, -6) : first;
+  const days = []; for (let dt = start; dayDiff(dt, today) >= 0; dt = addDays(dt, 1)) days.push(dt);
+  const names = new Map();
+  const ah = new Map();
+  days.forEach((dt, i) => { const rec = st.days[iso(dt)]; if (!rec) return; for (const n in rec.apps) { if (!names.has(n)) { names.set(n, days.map(() => 0)); ah.set(n, days.map(() => null)); } names.get(n)[i] += rec.apps[n]; const hh = rec.appHours && rec.appHours[n]; if (hh) ah.get(n)[i] = hh.slice(0, 24); } });
+  const hours = days.map(dt => { const rec = st.days[iso(dt)]; return rec && rec.hours ? rec.hours.slice(0, 24) : null; });
+  const cats = st.cats || {};
+  return {days, apps: [...names].map(([name, mins]) => ({name, cat: CATS[cats[name]] ? cats[name] : catOf(name), mins, hours: ah.get(name)})), hours, label, since: st.since};
+}
+
+let D, A = [], d = 0, mode = 'day', PEAK = 34, focusI = -1, playing = null, loaded = false;
+// PK: the peaks on the island (apps, or one app's hours/days). ghosts: old peaks sinking away.
+let PK = [], ghosts = [], LIVE = [], HINTS = [], view = null, pkKey = '';
+const liveSet = () => { LIVE = PK.concat(ghosts); };
+const cum = (a, upto) => { let s = 0; for (let i = 0; i <= upto; i++) s += a.mins[i] || 0; return s; };
+
+// ---------- island
+const host = $('gl'), R = 80, RIM = 1.2, WATER = .55, LX = 6, LZ = 44;
+const riverX = z => -2 + 9 * Math.sin(z * .07 + .5);
+let renderer, scene, camera, controls, land, gx, gz, tri, posArr, colArr, flagsGrp, cloudsGrp, ok = false;
+let trees = [], crowns, pines, pines2, trunks, rocks, rockList = [];
+const L = h => T ? new T.Color(h).convertSRGBToLinear() : null;
+const COL = {g1: L('#6fb23a'), g2: L('#5fa233'), g3: L('#7fbe41'), g4: L('#4f8f2c'), sand: L('#e3c98f'), bed: L('#2f8fb8'), r1: L('#8e7d6c'), r2: L('#7a6a5b'), r3: L('#9d8e7f'), snow: L('#fbfaf6')};
+function contrib(x, z){
+  let s = 0, best = null, bw = 0;
+  for (const a of LIVE) {
+    if (a.cur < .01) continue;
+    const dx = x - a.x, dz = z - a.z, q = (dx * dx + dz * dz) / (2 * a.sig * a.sig);
+    if (q > 9) continue;
+    const w = a.cur * Math.exp(-Math.pow(q, .8)) * (1 + .09 * Math.sin(dx * .85 + a.x) * Math.cos(dz * .75 + a.z));
+    s += w; if (w > bw) { bw = w; best = a; }
+  }
+  return [s, best, bw];
+}
+function baseH(x, z){
+  const dr = x - riverX(z), rv = 2.3 * Math.exp(-dr * dr / 20) * smooth(-24, -8, z) * (1 - smooth(LZ - 4, LZ + 6, z));
+  const lk = 2.9 * Math.exp(-((x - LX) ** 2 + (z - LZ) ** 2) / 220);
+  return 1.95 + .5 * Math.sin(x * .09) * Math.cos(z * .12) + .3 * Math.sin((x + z) * .21) + .18 * Math.cos(x * .37 - z * .29) - Math.max(rv, lk);
+}
+function heightAt(x, z, c){ const e = smooth(R - 13, R - .5, Math.hypot(x, z)); return (baseH(x, z) + (c || contrib(x, z))[0]) * (1 - e) + RIM * e; }
+
+try {
+  renderer = new T.WebGLRenderer({antialias: true, alpha: true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setClearColor(0x000000, 0);
+  renderer.outputEncoding = T.sRGBEncoding; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = .92;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
+  host.appendChild(renderer.domElement);
+  scene = new T.Scene();
+  camera = new T.PerspectiveCamera(30, 1, 1, 1200);
+  controls = new T.OrbitControls(camera, renderer.domElement);
+  Object.assign(controls, {enableDamping: true, dampingFactor: .07, maxPolarAngle: 1.36, minDistance: 50, maxDistance: 520, autoRotate: !RM, autoRotateSpeed: .35, enablePan: true, screenSpacePanning: true, panSpeed: .9});
+  controls.addEventListener('change', () => { const t = controls.target, r = Math.hypot(t.x, t.z), lim = 75; if (r > lim) { const k = lim / r; camera.position.x -= t.x * (1 - k); camera.position.z -= t.z * (1 - k); t.x *= k; t.z *= k; } if (t.y < -20 || t.y > 40) { const y = Math.max(-20, Math.min(40, t.y)); camera.position.y += y - t.y; t.y = y; } });
+  scene.add(new T.HemisphereLight(L('#dcecff'), L('#8a9a6a'), .8));
+  const sun = new T.DirectionalLight(L('#ffe9cc'), 2.1);
+  sun.position.set(-90, 150, 80); sun.castShadow = true;
+  Object.assign(sun.shadow.camera, {left: -110, right: 110, top: 110, bottom: -110, near: 20, far: 450});
+  sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0006; sun.shadow.normalBias = .4; scene.add(sun);
+  const fill = new T.DirectionalLight(L('#cfe2ff'), .55); fill.position.set(120, 60, -90); scene.add(fill);
+  const RINGS = 66, SEGS = 168, jr = rng(21); gx = [0]; gz = [0];
+  for (let i = 1; i <= RINGS; i++) for (let j = 0; j < SEGS; j++) {
+    let rr = R * i / RINGS, a = j / SEGS * Math.PI * 2 + (i % 2) * Math.PI / SEGS;
+    if (i < RINGS) { rr += (jr() - .5) * R / RINGS * .55; a += (jr() - .5) * .012; }
+    gx.push(Math.cos(a) * rr); gz.push(Math.sin(a) * rr);
+  }
+  const id = (i, j) => 1 + (i - 1) * SEGS + ((j + SEGS) % SEGS), t = [];
+  for (let j = 0; j < SEGS; j++) t.push(0, id(1, j + 1), id(1, j));
+  for (let i = 1; i < RINGS; i++) for (let j = 0; j < SEGS; j++) { const o = i % 2; t.push(id(i, j), id(i, j + 1), id(i + 1, j + o), id(i, j + 1), id(i + 1, j + 1 + o), id(i + 1, j + o)); }
+  tri = t; posArr = new Float32Array(tri.length * 3); colArr = new Float32Array(tri.length * 3);
+  for (let k = 0; k < tri.length; k++) { posArr[k * 3] = gx[tri[k]]; posArr[k * 3 + 2] = gz[tri[k]]; }
+  const tg = new T.BufferGeometry();
+  tg.setAttribute('position', new T.BufferAttribute(posArr, 3)); tg.setAttribute('color', new T.BufferAttribute(colArr, 3));
+  land = new T.Mesh(tg, new T.MeshStandardMaterial({vertexColors: true, flatShading: true, roughness: .92, side: T.DoubleSide}));
+  land.castShadow = land.receiveShadow = true; scene.add(land);
+  const pm = new T.MeshStandardMaterial({color: L('#f4f0e8'), roughness: .85, side: T.DoubleSide});
+  const plinth = new T.Mesh(new T.CylinderGeometry(R + .2, R - 2, 13, 160, 1, true), pm); plinth.position.y = RIM - 6.6; plinth.receiveShadow = plinth.castShadow = true; scene.add(plinth);
+  const base = new T.Mesh(new T.CircleGeometry(R - 2, 160).rotateX(Math.PI / 2), pm); base.position.y = RIM - 13.1; scene.add(base);
+  const lip = new T.Mesh(new T.CylinderGeometry(R + .6, R + .6, 1.4, 160, 1, true), new T.MeshStandardMaterial({color: L('#e9dcc0'), roughness: .9, side: T.DoubleSide})); lip.position.y = RIM - .5; scene.add(lip);
+  const water = new T.Mesh(new T.CircleGeometry(R - 1.5, 120).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({color: L('#38a9dc'), roughness: .3, metalness: .05, transparent: true, opacity: .82}));
+  water.position.y = WATER; water.receiveShadow = true; scene.add(water);
+  const catcher = new T.Mesh(new T.PlaneGeometry(900, 900).rotateX(-Math.PI / 2), new T.ShadowMaterial({opacity: .1})); catcher.position.y = RIM - 13.2; catcher.receiveShadow = true; scene.add(catcher);
+  const cv = document.createElement('canvas'); cv.width = cv.height = 256;
+  const cx = cv.getContext('2d'), gr = cx.createRadialGradient(128, 128, 30, 128, 128, 128);
+  gr.addColorStop(0, 'rgba(40,70,110,.32)'); gr.addColorStop(1, 'rgba(40,70,110,0)'); cx.fillStyle = gr; cx.fillRect(0, 0, 256, 256);
+  const blob = new T.Mesh(new T.PlaneGeometry(R * 2.9, R * 2.9).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({map: new T.CanvasTexture(cv), transparent: true, depthWrite: false})); blob.position.y = RIM - 13.1; scene.add(blob);
+  const r = rng(11), NT = 420;
+  for (let i = 0; i < NT; i++) { const rr = Math.sqrt(r()) * (R - 6), a = r() * 6.283; trees.push({x: Math.cos(a) * rr, z: Math.sin(a) * rr, s: .75 + r() * .65, pine: r() < .38, c: r()}); }
+  const nR = trees.filter(t => !t.pine).length, nP = NT - nR, leaf = new T.MeshStandardMaterial({flatShading: true, roughness: .85});
+  crowns = new T.InstancedMesh(new T.IcosahedronGeometry(1.7, 1), leaf, nR);
+  pines = new T.InstancedMesh(new T.ConeGeometry(1.5, 3, 7), leaf, nP);
+  pines2 = new T.InstancedMesh(new T.ConeGeometry(1.1, 2.4, 7), leaf, nP);
+  trunks = new T.InstancedMesh(new T.CylinderGeometry(.2, .3, 2, 6), new T.MeshStandardMaterial({color: L('#7b5638'), flatShading: true}), NT);
+  const gc = ['#4f9e2c', '#69b236', '#3f8a26', '#7cbf3c'].map(L), pc = ['#2d6e31', '#24602b', '#377d37'].map(L);
+  let ri = 0, pi = 0;
+  trees.forEach(t => { if (t.pine) { t.k = pi++; const c = pc[Math.floor(t.c * 3)]; pines.setColorAt(t.k, c); pines2.setColorAt(t.k, c); } else { t.k = ri++; crowns.setColorAt(t.k, gc[Math.floor(t.c * 4)]); } });
+  [crowns, pines, pines2, trunks].forEach(m => { m.castShadow = m.receiveShadow = true; scene.add(m); });
+  const rr2 = rng(31);
+  for (let i = 0; i < 70; i++) { const ang = rr2() * 6.283, rad = 6 + rr2() * 16; rockList.push({x: LX + Math.cos(ang) * rad, z: LZ + Math.sin(ang) * rad * .8, s: .5 + rr2() * 1.3, ry: rr2() * 6}); }
+  rocks = new T.InstancedMesh(new T.DodecahedronGeometry(1, 0), new T.MeshStandardMaterial({color: L('#8f8579'), flatShading: true, roughness: .9}), rockList.length);
+  rocks.castShadow = rocks.receiveShadow = true; scene.add(rocks);
+  cloudsGrp = new T.Group(); scene.add(cloudsGrp);
+  const cm = new T.MeshStandardMaterial({color: L('#ffffff'), emissive: L('#dfe8f2'), emissiveIntensity: .35, flatShading: true, roughness: 1}), cg = new T.IcosahedronGeometry(1, 1), cr = rng(5);
+  for (let i = 0; i < 7; i++) {
+    const g = new T.Group(), n = 4 + Math.floor(cr() * 3);
+    const gm = cm.clone(); gm.transparent = true; g.userData.m = gm;
+    for (let j = 0; j < n; j++) { const m = new T.Mesh(cg, gm); const s = 3.2 + cr() * 3.4; m.scale.set(s * 1.15, s * .85, s); m.position.set((j - n / 2) * 4 + cr() * 2, cr() * 2.4 - (Math.abs(j - n / 2) * .6), cr() * 3); m.castShadow = true; g.add(m); }
+    const a = i / 7 * 6.283 + cr(), rad = 92 + cr() * 22; g.position.set(Math.cos(a) * rad, 30 + cr() * 22, Math.sin(a) * rad); g.rotation.y = -a;
+    cloudsGrp.add(g);
+  }
+  flagsGrp = new T.Group(); scene.add(flagsGrp);
+  ok = true;
+} catch (e) {
+  host.innerHTML = '<p class="err">This device could not start 3D graphics, so the island cannot be drawn. Everything else still works.</p>';
+}
+
+function makeFlags(){
+  if (!ok) return;
+  flagsGrp.clear();
+  const pole = new T.CylinderGeometry(.13, .13, 4.4, 6), flag = new T.BufferGeometry();
+  flag.setAttribute('position', new T.BufferAttribute(new Float32Array([0, 0, 0, 0, -1.5, 0, 2.5, -.75, 0]), 3)); flag.computeVertexNormals();
+  PK.forEach(a => {
+    const g = new T.Group(), p = new T.Mesh(pole, new T.MeshStandardMaterial({color: L('#f5f5f5')})); p.position.y = 2.2; p.castShadow = true;
+    const f = new T.Mesh(flag, new T.MeshStandardMaterial({color: L(CATS[a.cat]), side: T.DoubleSide, flatShading: true})); f.position.y = 4.4;
+    g.add(p, f); a.flag = g; flagsGrp.add(g);
+  });
+}
+const tmp = T ? new T.Color() : null, dummy = T ? new T.Object3D() : null, gh = [];
+function rebuild(){
+  if (!ok) return;
+  const cs = [];
+  for (let i = 0; i < gx.length; i++) { const c = contrib(gx[i], gz[i]); cs[i] = c; gh[i] = heightAt(gx[i], gz[i], c); }
+  for (let t = 0; t < tri.length; t += 3) {
+    const a = tri[t], b = tri[t + 1], c = tri[t + 2], ha = gh[a], hb = gh[b], hc = gh[c];
+    posArr[t * 3 + 1] = ha; posArr[t * 3 + 4] = hb; posArr[t * 3 + 7] = hc;
+    const ux = gx[b] - gx[a], uy = hb - ha, uz = gz[b] - gz[a], vx = gx[c] - gx[a], vy = hc - ha, vz = gz[c] - gz[a];
+    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, slope = 1 - Math.abs(ny) / (Math.hypot(nx, ny, nz) || 1);
+    const h = (ha + hb + hc) / 3, n = ((t * 2654435761) >>> 0) % 1000 / 1000;
+    const s = (cs[a][0] + cs[b][0] + cs[c][0]) / 3, dom = cs[a][1] || cs[b][1] || cs[c][1], dw = Math.max(cs[a][2], cs[b][2], cs[c][2]);
+    if (h < WATER - .05) tmp.copy(COL.bed);
+    else if (h < 1.45 && s < 1) tmp.copy(COL.sand);
+    else if (dom && dom.cur > 8 && dw > dom.cur * (.8 + n * .05)) tmp.copy(COL.snow);
+    else if (s > 2.4 && (slope > .26 || s > 5)) tmp.copy(n < .4 ? COL.r1 : n < .75 ? COL.r2 : COL.r3);
+    else if (s > 1.2) tmp.copy(n < .5 ? COL.g4 : COL.g2);
+    else tmp.copy(n < .34 ? COL.g1 : n < .67 ? COL.g2 : COL.g3);
+    for (let v = 0; v < 3; v++) colArr.set([tmp.r, tmp.g, tmp.b], (t + v) * 3);
+  }
+  const g = land.geometry; g.attributes.position.needsUpdate = true; g.attributes.color.needsUpdate = true; g.computeBoundingSphere();
+  trees.forEach((t, i) => {
+    const c = contrib(t.x, t.z), h = heightAt(t.x, t.z, c), h2 = heightAt(t.x + 1.5, t.z), h3 = heightAt(t.x, t.z + 1.5);
+    const s = h > 1.6 && c[0] < 2 && Math.hypot(h2 - h, h3 - h) < .7 ? t.s : .0001;
+    dummy.rotation.set(0, t.c * 6, 0); dummy.scale.set(s, s * (t.pine ? 1 : .92), s);
+    if (t.pine) {
+      dummy.position.set(t.x, h + 2.7 * s, t.z); dummy.updateMatrix(); pines.setMatrixAt(t.k, dummy.matrix);
+      dummy.position.set(t.x, h + 4.3 * s, t.z); dummy.updateMatrix(); pines2.setMatrixAt(t.k, dummy.matrix);
+    } else { dummy.position.set(t.x, h + 3 * s, t.z); dummy.updateMatrix(); crowns.setMatrixAt(t.k, dummy.matrix); }
+    dummy.scale.set(s, s, s); dummy.position.set(t.x, h + .9 * s, t.z); dummy.updateMatrix(); trunks.setMatrixAt(i, dummy.matrix);
+  });
+  rockList.forEach((k, i) => { const h = heightAt(k.x, k.z); dummy.rotation.set(k.ry, k.ry * 2, 0); dummy.scale.set(k.s * 1.2, k.s * .8, k.s); dummy.position.set(k.x, Math.max(h, WATER) + k.s * .2, k.z); dummy.updateMatrix(); rocks.setMatrixAt(i, dummy.matrix); });
+  [crowns, pines, pines2, trunks, rocks].forEach(m => m.instanceMatrix.needsUpdate = true);
+  const fmin = view ? Math.max(1, Math.max(0, ...PK.map(p => p.cur)) * .45) : 1;
+  PK.forEach(a => { if (!a.flag) return; a.flag.visible = a.cur > fmin; a.flag.position.set(a.x, heightAt(a.x, a.z) - .4, a.z); });
+}
+
+// ---------- labels
+const tagsEl = $('tags'); let tagEls = [];
+let hintEls = [];
+function buildTags(){
+  tagsEl.innerHTML = PK.map((a, i) => `<div class="tag" data-i="${i}"><i class="dot" style="background:${CATS[a.cat]}"></i><b>${esc(a.name)}</b><span></span></div>`).join('') + HINTS.map(h => `<div class="tag hint">${esc(h.label)}</div>`).join('');
+  tagEls = [...tagsEl.children].slice(0, PK.length); hintEls = [...tagsEl.children].slice(PK.length);
+}
+tagsEl.addEventListener('click', e => { const t = e.target.closest('.tag[data-i]'); if (!t) return; const i = +t.dataset.i, p = PK[i]; if (!view) openApp(i); else if (p.kind === 'd') selectDate(D.days[p.idx]); else focus(i); });
+function placeTags(){
+  if (!ok) return;
+  const W = host.clientWidth, H = host.clientHeight, v = new T.Vector3(), lim = new Set([...PK].sort((x, y) => y.tgt - x.tgt).slice(0, W < 700 ? 6 : 8));
+  const placed = [], order = PK.map((a, i) => i).sort((x, y) => (y === focusI) - (x === focusI) || PK[y].cur - PK[x].cur);
+  order.forEach(i => {
+    const a = PK[i], el = tagEls[i]; if (!el) return;
+    if (a.cur < 1.2 || a.lh == null || (!lim.has(a) && i !== focusI)) { el.style.display = 'none'; return; }
+    v.set(a.x, a.lh + 5.6, a.z).project(camera);
+    if (v.z > 1) { el.style.display = 'none'; return; }
+    el.style.display = 'flex';
+    const w = el.offsetWidth || 110, h = el.offsetHeight || 28, x = (v.x + 1) / 2 * W, y0 = (1 - v.y) / 2 * H;
+    let y = y0, okSpot = false;
+    for (const dy of [0, -(h + 4), h + 4]) { const r = [x - w / 2 - 3, y0 + dy - h - 3, x + w / 2 + 3, y0 + dy + 3]; if (!placed.some(p => r[0] < p[2] && r[2] > p[0] && r[1] < p[3] && r[3] > p[1])) { placed.push(r); y = y0 + dy; okSpot = true; break; } }
+    if (!okSpot) { el.style.display = 'none'; return; }
+    el.style.transform = `translate(${x}px,${y}px) translate(-50%,-100%)`;
+    el.style.zIndex = 100 - placed.length;
+  });
+  HINTS.forEach((hn, k) => {
+    const el = hintEls[k]; if (!el) return;
+    v.set(hn.x, RIM + 1, hn.z).project(camera);
+    const w = el.offsetWidth || 50, h = el.offsetHeight || 22, x = (v.x + 1) / 2 * W, y = (1 - v.y) / 2 * H, r = [x - w / 2, y - h / 2, x + w / 2, y + h / 2];
+    if (v.z > 1 || placed.some(p => r[0] < p[2] && r[2] > p[0] && r[1] < p[3] && r[3] > p[1])) { el.style.display = 'none'; return; }
+    el.style.display = 'flex'; el.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`;
+  });
+}
+
+// ---------- camera
+let tween = null;
+const wideLayout = () => window.innerWidth > 1100;
+function openArea(){ // the free space between the side columns, above the timeline
+  const W = host.clientWidth, H = host.clientHeight, st = host.getBoundingClientRect(), r = document.querySelector('.rcol').getBoundingClientRect(), l = document.querySelector('.lcol').getBoundingClientRect(), nv = document.querySelector('.topnav').getBoundingClientRect(), mc = document.querySelector('.mapctl').getBoundingClientRect();
+  return {W, H, w: Math.max(240, r.left - l.right), cx: W / 2, top: nv.bottom - st.top + 10, bottom: mc.top - st.top - 8};
+}
+const homePos = () => {
+  const dir = new T.Vector3(.58, .55, .6).normalize();
+  const t = Math.tan(camera.fov * Math.PI / 360);
+  if (!wideLayout()) { const W = host.clientWidth, H = Math.max(1, host.clientHeight); return [dir.multiplyScalar(Math.max(172 * H / (2 * t * .94 * W), 150 / (2 * t))), new T.Vector3(0, 5, 0)]; }
+  const a = openArea();
+  const dw = 172 * a.H / (2 * t * .98 * a.w), dh = 126 * a.H / (2 * t * (a.bottom - a.top));
+  return [dir.multiplyScalar(Math.max(230, dw, dh)), new T.Vector3(0, 4, 0)];
+};
+function moveCam(p, t){ if (!ok) return; if (RM) { camera.position.copy(p); controls.target.copy(t); return; } tween = {p0: camera.position.clone(), t0: controls.target.clone(), p1: p, t1: t, s: performance.now()}; }
+function focus(i){
+  focusI = i; const a = PK[i]; if (!a || !ok) return render();
+  const h = heightAt(a.x, a.z), len = Math.hypot(a.x, a.z) || 1, dx = a.x / len || .6, dz = a.z / len || .8;
+  moveCam(new T.Vector3(a.x + dx * 46 + 20, h + 30, a.z + dz * 46 + 30), new T.Vector3(a.x, h * .5, a.z));
+  setSpin(false); render();
+}
+
+function setData(data, keepDate){
+  const prev = keepDate && D ? iso(D.days[d]) : null, wasToday = D && d === D.days.length - 1;
+  const oldPos = new Map(A.map(a => [a.name, a]));
+  D = data;
+  A = data.apps.map(a => ({...a, total: cum(a, data.days.length - 1)})).filter(a => a.total > 0).sort((x, y) => y.total - x.total).slice(0, 22);
+  const maxT = A[0] ? A[0].total : 1, spots = [];
+  for (let k = 0; spots.length < A.length && k < 400; k++) {
+    const r = k ? 13 * Math.sqrt(k) : 0, ang = k * 2.39996 + 2.2, x = Math.cos(ang) * r, z = -14 + Math.sin(ang) * r * .9;
+    if ((Math.hypot(x, z) < R - 20 && Math.hypot(x - LX, z - LZ) > 25 && !(z > -20 && z < LZ && Math.abs(x - riverX(z)) < 10)) || k > 300) spots.push([x, z]);
+  }
+  A.forEach((a, i) => { [a.x, a.z] = spots[i]; a.sig = 3.6 + 4.6 * Math.sqrt(a.total / maxT); const o = oldPos.get(a.name); a.cur = o ? o.cur : 0; a.tgt = 0; a.lh = null; });
+  D.maxT = maxT; D.maxDay = Math.max(30, ...A.flatMap(a => a.mins));
+  $('day').max = D.days.length - 1;
+  d = D.days.length - 1;
+  if (prev && !wasToday) { const k = D.days.findIndex(x => iso(x) === prev); if (k >= 0) d = k; }
+  $('day').value = d;
+  $('dateIn').min = iso(D.days[0]); $('dateIn').max = iso(D.days[D.days.length - 1]);
+  $('src').textContent = data.label;
+  focusI = -1;
+  if (!view) { PK = A; HINTS = []; pkKey = ''; liveSet(); makeFlags(); buildTags(); }
+  render(); rebuild();
+}
+function selectDate(dt){
+  if (!D) return;
+  const k = Math.max(0, Math.min(D.days.length - 1, dayDiff(D.days[0], dt)));
+  setPlay(false); d = k; $('day').value = d; if (mode !== 'day') setMode('day'); else render();
+}
+
+// ---------- curve
+const svg = $('curve');
+function drawCurve(){
+  if (!D) return;
+  const app = view && A.find(a => a.name === view), w = svg.clientWidth || 600, h = Math.max(28, svg.clientHeight || 40), N = D.days.length, tot = app ? app.mins.slice() : D.days.map((_, i) => A.reduce((s, a) => s + (a.mins[i] || 0), 0));
+  const mx = Math.max(1, ...tot), px = 8, X = i => px + i * (w - 2 * px) / Math.max(1, N - 1), Y = v => h - 6 - v / mx * (h - 14);
+  const P = tot.map((v, i) => [X(i), Y(v)]);
+  let p = `M${P[0][0]},${P[0][1]}`;
+  if (N === 1) p += ` L${P[0][0] + 1},${P[0][1]}`;
+  for (let i = 0; i < P.length - 1; i++) {
+    const p0 = P[Math.max(0, i - 1)], p1 = P[i], p2 = P[i + 1], p3 = P[Math.min(P.length - 1, i + 2)];
+    p += ` C${p1[0] + (p2[0] - p0[0]) / 6},${p1[1] + (p2[1] - p0[1]) / 6} ${p2[0] - (p3[0] - p1[0]) / 6},${p2[1] - (p3[1] - p1[1]) / 6} ${p2[0]},${p2[1]}`;
+  }
+  const step = (w - 2 * px) / Math.max(1, N - 1);
+  const wk = D.days.map((dd, i) => dd.getDay() % 6 === 0 ? `<rect x="${X(i) - step / 2}" y="0" width="${step}" height="${h - 4}" rx="4" fill="rgba(58,134,247,.06)"/>` : '').join('');
+  const sx = X(d), sy = P[d][1];
+  svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+  svg.innerHTML = `<defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a86f7" stop-opacity=".28"/><stop offset="1" stop-color="#3a86f7" stop-opacity="0"/></linearGradient><clipPath id="cl"><rect x="0" y="0" width="${sx}" height="${h}"/></clipPath></defs>${wk}
+  <path d="${p} L${P[N - 1][0]},${h - 4} L${P[0][0]},${h - 4}Z" fill="url(#ga)" clip-path="url(#cl)"/>
+  <path d="${p}" fill="none" stroke="#b9cbe3" stroke-width="2"/><path d="${p}" fill="none" stroke="#3a86f7" stroke-width="2.4" clip-path="url(#cl)"/>
+  <line x1="${sx}" x2="${sx}" y1="${sy}" y2="${h - 4}" stroke="#3a86f7" stroke-dasharray="2 3"/>
+  <circle cx="${sx}" cy="${sy}" r="9" fill="#3a86f7" opacity=".16"/><circle cx="${sx}" cy="${sy}" r="5.5" fill="#fff" stroke="#3a86f7" stroke-width="3"/>`;
+}
+const cro = new ResizeObserver(drawCurve); cro.observe(svg);
+
+function drawWeek(){
+  const sel = D.days[d], start = addDays(sel, -sel.getDay()), first = D.days[0], last = D.days[D.days.length - 1], today = new Date();
+  const L1 = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+  $('days').innerHTML = [0, 1, 2, 3, 4, 5, 6].map(k => {
+    const dt = addDays(start, k), out = dayDiff(first, dt) < 0 || dayDiff(dt, last) < 0, on = iso(dt) === iso(sel);
+    return `<button data-d="${iso(dt)}" aria-pressed="${on}" ${out ? 'disabled' : ''} class="${iso(dt) === iso(today) ? 'today' : ''}" aria-label="${dstr(dt)}"><small>${L1[k]}</small><b>${dt.getDate()}</b></button>`;
+  }).join('');
+  $('wlabel').textContent = sstr(start) + ' – ' + sstr(addDays(start, 6));
+  $('prevW').disabled = dayDiff(first, start) <= 0;
+  $('nextW').disabled = dayDiff(addDays(start, 6), last) <= 0;
+  $('todayB').disabled = d === D.days.length - 1;
+  $('dateIn').value = iso(sel);
+}
+$('days').addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled) selectDate(fromIso(b.dataset.d)); });
+$('prevW').onclick = () => selectDate(addDays(D.days[d], -7));
+$('nextW').onclick = () => selectDate(addDays(D.days[d], 7));
+$('todayB').onclick = () => selectDate(new Date());
+$('dateIn').onchange = e => { if (e.target.value) selectDate(fromIso(e.target.value)); };
+
+// ---------- panels
+const pcf = (n, p) => p ? Math.round((n - p) / p * 100) : null;
+const chipf = c => c == null || !isFinite(c) || c === 0 ? '' : `<span class="chip ${c >= 0 ? 'up' : 'down'}">${c >= 0 ? '↑' : '↓'} ${Math.abs(c)}%</span>`;
+const bigNum = m => { const h = m / 60; $('bigN').textContent = m < 60 ? Math.round(m) : h >= 10 ? Math.round(h) : h.toFixed(1); $('bigU').textContent = m < 60 ? 'm' : 'h'; };
+function render(){
+  if (!D) return;
+  const isDay = mode === 'day';
+  A.forEach(a => { a.now = cum(a, d); a.tgt = isDay ? Math.pow(a.mins[d] / D.maxDay, .7) * PEAK * .95 : Math.pow(a.now / D.maxT, .85) * PEAK; });
+  let app = view ? A.find(a => a.name === view) : null;
+  if (view && !app) view = null;
+  if (app) {
+    const key = app.name + '|' + mode + '|' + D.days.length;
+    if (pkKey !== key) { pkKey = key; swapPeaks(appPeaks(app, isDay ? 'h' : 'd')); }
+    setAppTargets(app);
+  } else if (PK !== A) { pkKey = ''; A.forEach(a => a.cur = 0); HINTS = []; swapPeaks(A); }
+  if (RM) PK.forEach(p => p.cur = p.tgt);
+  $('backB').hidden = !app;
+  if (app) renderApp(app); else renderAll();
+  drawCurve(); drawWeek();
+  if (RM) { rebuild(); PK.forEach(a => a.lh = ok ? heightAt(a.x, a.z) : null); }
+}
+function swapPeaks(next){
+  PK.forEach(p => { if (p.cur > .05 && next.indexOf(p) < 0) { p.tgt = 0; if (p.flag) { p.flag.visible = false; p.flag = null; } ghosts.push(p); } });
+  ghosts = ghosts.filter(g => next.indexOf(g) < 0);
+  PK = next; focusI = -1; liveSet(); makeFlags(); buildTags();
+}
+// one app: a ring of 24 hour-mountains (clockwise from midnight at the back), or one mountain per day
+function appPeaks(app, kind){
+  const n = kind === 'h' ? 24 : D.days.length, out = [], rx = 46, rz = 36, cz = -12;
+  for (let k = 0; k < n; k++) {
+    const ang = -Math.PI / 2 + k / n * Math.PI * 2;
+    out.push({kind, idx: k, name: kind === 'h' ? hrLabel(k) : sstr(D.days[k]), cat: app.cat, x: Math.cos(ang) * rx, z: cz + Math.sin(ang) * rz, sig: n > 24 ? 3.3 : 3.7, cur: 0, tgt: 0, val: 0, lh: null});
+  }
+  HINTS = kind === 'h' ? [0, 6, 12, 18].map(h => { const ang = -Math.PI / 2 + h / 24 * Math.PI * 2; return {label: hrLabel(h), x: Math.cos(ang) * (rx + 16), z: cz + Math.sin(ang) * (rz + 14)}; }) : [];
+  return out;
+}
+function setAppTargets(app){
+  if (PK[0] && PK[0].kind === 'h') {
+    const H = app.hours && app.hours[d], mx = Math.max(10, ...(app.hours || []).filter(Boolean).flat());
+    PK.forEach(p => { p.val = H ? H[p.idx] || 0 : 0; p.tgt = p.val / mx * PEAK * .9; });
+  } else {
+    const mx = Math.max(10, ...app.mins);
+    PK.forEach(p => { p.val = app.mins[p.idx] || 0; p.tgt = p.val / mx * PEAK; });
+  }
+}
+function openApp(i){
+  const a = A[i]; if (!a) return;
+  view = a.name; pkKey = ''; render();
+  if (ok) moveCam(...homePos());
+  if (page !== 'island') location.hash = 'island';
+}
+function closeView(){ if (!view) return; view = null; render(); if (ok) moveCam(...homePos()); }
+$('backB').onclick = closeView;
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && view) closeView(); });
+
+function renderApp(app){
+  const N = D.days.length, isDay = mode === 'day', sel = D.days[d], isToday = d === N - 1, col = CATS[app.cat];
+  const dayTot = A.reduce((s, a) => s + (a.mins[d] || 0), 0), v = app.mins[d] || 0, H = app.hours && app.hours[d];
+  const used = app.mins.slice(0, d + 1).filter(x => x > 0).length || 1, tot = cum(app, d);
+  const U = new Array(24).fill(0); let nd = 0;
+  (app.hours || []).forEach(hh => { if (hh && hh.some(x => x > 0)) { nd++; hh.forEach((x, h) => U[h] += x / 1); } });
+  const usualPk = nd ? U.indexOf(Math.max(...U)) : -1;
+  $('navDateT').textContent = (isToday ? 'Today · ' : '') + sel.toLocaleDateString(undefined, {weekday: 'short', day: 'numeric', month: 'short'});
+  $('dayName').innerHTML = `<span style="display:inline-flex;align-items:center;gap:7px"><i class="dot" style="background:${col}"></i>${esc(app.name)} · ${isDay ? (isToday ? 'today' : esc(dstr(sel))) : 'last ' + (d + 1) + ' days'}</span>`;
+  $('title').textContent = isDay ? 'Hour by hour' : 'Day by day';
+  bigNum(isDay ? v : tot);
+  $('bigK').textContent = isDay ? (isToday ? 'today' : 'that day') : 'in ' + (d + 1) + ' days';
+  $('bigV').innerHTML = isDay && dayTot ? `<span class="chip">${Math.round(v / dayTot * 100)}%</span> <span style="font-weight:500;color:var(--mute);font-size:12px">of the day</span>` : '';
+  let st;
+  if (isDay) {
+    const pk = H ? H.indexOf(Math.max(...H)) : -1, has = H && H[pk] > 0;
+    const first = has ? H.findIndex(x => x > 0) : -1, last = has ? 23 - [...H].reverse().findIndex(x => x > 0) : -1;
+    st = [['Peak hour', has ? hrLabel(pk) : '–', has ? fmt(H[pk]) : (v > 0 ? 'no detail' : 'not used')], ['First used', has ? hrLabel(first) : '–', has ? 'last ' + hrLabel(last) : ''], ['Daily avg', fmt(tot / used), used + ' days']];
+  } else {
+    const bi = app.mins.slice(0, d + 1).reduce((b, x, k, arr) => x > arr[b] ? k : b, 0);
+    st = [['Daily avg', fmt(tot / used), used + ' days used'], ['Busiest day', sstr(D.days[bi]), fmt(app.mins[bi])], ['Usually', usualPk >= 0 ? hrLabel(usualPk) : '–', 'most-used hour']];
+  }
+  $('stats').innerHTML = st.map(([k, x, s2]) => `<div><dt>${k}</dt><dd>${esc(x)}</dd><small>${esc(s2)}</small></div>`).join('');
+  // hour card: that day's hours, or the usual pattern in day-by-day view
+  const HH = isDay ? H : (nd ? U.map(x => x / nd) : null);
+  $('hDay').textContent = isDay ? (isToday ? 'today' : sstr(sel)) : 'on average';
+  if (HH && HH.some(x => x > 0)) {
+    const mx = Math.max(5, ...HH), pk = HH.indexOf(Math.max(...HH));
+    $('hours').innerHTML = HH.map((x, h) => `<div class="${x <= 0 ? 'z' : ''}" style="height:${Math.max(3, x / mx * 100)}%;${x > 0 ? `background:${col};opacity:${h === pk ? 1 : .55}` : ''}" title="${hrLabel(h)}: ${fmt(x)}"></div>`).join('');
+    $('hNote').innerHTML = isDay ? `Most used around <b>${hrLabel(pk)}</b>. Each mountain on the island is one hour.` : `Usually around <b>${hrLabel(pk)}</b>. Each mountain on the island is one day.`;
+  } else { $('hours').innerHTML = new Array(24).fill('<div class="z" style="height:3px"></div>').join(''); $('hNote').textContent = v > 0 ? 'No hourly detail for this day.' : 'Not used this day.'; }
+  // busiest hours / days (tap to fly there)
+  const items = PK.map((p, i) => ({p, i})).filter(x => x.p.val > 0).sort((x, y) => y.p.val - x.p.val).slice(0, 5), tm = Math.max(1, ...items.map(x => x.p.val));
+  $('topK').textContent = isDay ? 'Busiest hours' : 'Busiest days';
+  $('topT').textContent = fmt(isDay ? v : tot);
+  $('tops').innerHTML = items.length ? items.map(({p, i}) => `<p data-p="${i}" role="button" tabindex="0"><b><i class="dot" style="background:${col}"></i>${esc(isDay ? p.name + ' – ' + hrLabel((p.idx + 1) % 24) : dstr(D.days[p.idx]))}</b><span>${fmt(p.val)}</span><i><u style="width:${p.val / tm * 100}%;background:${col}"></u></i></p>`).join('') : '<p class="empty">Nothing recorded.</p>';
+  // share
+  const all = isDay ? dayTot : A.reduce((s, a) => s + a.now, 0), mine = isDay ? v : tot, sh = all ? Math.round(mine / all * 100) : 0;
+  $('splitT').textContent = isDay ? (isToday ? 'today' : sstr(sel)) : 'so far';
+  $('split').innerHTML = `<div style="flex:${mine || 0.0001};background:${col}"></div><div style="flex:${Math.max(0.0001, all - mine)};background:rgba(21,32,43,.12)"></div>`;
+  $('legend').innerHTML = `<span><i class="dot" style="background:${col}"></i>${esc(app.name)} ${sh}%</span><span><i class="dot" style="background:rgba(21,32,43,.25)"></i>Everything else ${100 - sh}%</span>`;
+  tagEls.forEach((el, i) => { el.classList.toggle('on', i === focusI); el.querySelector('span').textContent = fmt(PK[i].val); });
+  const val = a => isDay ? a.mins[d] : a.now;
+  REST(A.map((a, i) => ({a, i})).sort((x, y) => val(y.a) - val(x.a)).filter(x => val(x.a) > 0), val);
+}
+// insights section, shared by both views
+function REST(ranked, val){
+  const N = D.days.length, isDay = mode === 'day', sel = D.days[d], isToday = d === N - 1;
+  const dayTot = i => A.reduce((s, a) => s + (a.mins[i] || 0), 0);
+  const pc = pcf, chip = chipf;
+  const wk = (a, end) => { let s = 0; for (let i = Math.max(0, end - 6); i <= end; i++) s += a.mins[i] || 0; return s; };
+  const chg = a => { const n = wk(a, d), p = d >= 7 ? wk(a, d - 7) : 0; return p >= 30 ? pc(n, p) : null; };
+  const ch = A.map(a => ({a, c: chg(a)})).filter(x => x.c != null).sort((x, y) => y.c - x.c);
+  const rise = ch[0] && ch[0].c > 0 ? ch[0] : null, fall = ch.length && ch[ch.length - 1].c < 0 ? ch[ch.length - 1] : null;
+  $('listT').textContent = isDay ? 'Mountains ' + (isToday ? 'today' : 'on ' + sstr(sel)) : 'Mountains so far';
+  $('insDate').textContent = isDay ? (isToday ? 'Today · ' : '') + dstr(sel) : sstr(D.days[0]) + ' – ' + sstr(sel);
+  const maxV = Math.max(1, ...A.map(val));
+  $('list').innerHTML = ranked.map(({a, i}) => `<button class="row${a.name === view ? ' on' : ''}" data-i="${i}"><span class="nm"><i class="dot" style="background:${CATS[a.cat]}"></i>${esc(a.name)}</span><span class="track"><div style="width:${val(a) / maxV * 100}%;background:${CATS[a.cat]}"></div></span><span class="h">${fmt(val(a))}</span><span class="c">${chip(chg(a))}</span></button>`).join('') || '<p class="empty">Nothing recorded for this day.</p>';
+  const ins = [];
+  if (rise) ins.push([esc(rise.a.name) + ' ' + chip(rise.c), 'Rising fastest: this week against the week before.']);
+  if (fall) ins.push([esc(fall.a.name) + ' ' + chip(fall.c), 'Shrinking: this peak is lower than the week before.']);
+  let we = [0, 0], wd = [0, 0];
+  for (let i = 0; i <= d; i++) { const t = dayTot(i); if (!t) continue; const w = D.days[i].getDay() % 6 === 0 ? we : wd; w[0] += t; w[1]++; }
+  if (we[1] && wd[1]) { const r = (we[0] / we[1]) / Math.max(1, wd[0] / wd[1]); ins.push([r >= 1 ? 'Weekends run ' + Math.round((r - 1) * 100) + '% heavier' : 'Weekdays run ' + Math.round((1 / r - 1) * 100) + '% heavier', `About ${fmt(we[0] / we[1])} a weekend day against ${fmt(wd[0] / wd[1])} a weekday.`]); }
+  if (!ins.length) ins.push(['Give it a week', 'Changes show up once Accreta has two weeks to compare.']);
+  $('ins').innerHTML = ins.map(([b, s]) => `<li><b>${b}</b><span>${esc(s)}</span></li>`).join('');
+  // this week: one bar per day of the selected week
+  const wstart = addDays(sel, -sel.getDay()), L1 = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+  const wv = [0, 1, 2, 3, 4, 5, 6].map(k => { const dt = addDays(wstart, k), ix = dayDiff(D.days[0], dt); return {dt, ix, v: ix >= 0 && ix < N ? dayTot(ix) : null}; });
+  const wmx = Math.max(60, ...wv.map(x => x.v || 0)), wsum = wv.reduce((s2, x) => s2 + (x.v || 0), 0);
+  $('wkT').textContent = fmt(wsum) + ' · ' + sstr(wstart) + ' – ' + sstr(addDays(wstart, 6));
+  $('wbars').innerHTML = wv.map((x, k) => `<button data-d="${iso(x.dt)}" class="${x.ix === d ? 'on' : ''}" ${x.v == null ? 'disabled' : ''} aria-label="${dstr(x.dt)}: ${x.v == null ? 'no data' : fmt(x.v)}"><em>${x.v == null ? '' : fmt(x.v)}</em><u style="height:${x.v == null ? 4 : Math.max(4, x.v / wmx * 100)}%"></u><small>${L1[k]}</small></button>`).join('');
+  if (page === 'insights') { fitList(); fitIns(); }
+}
+function renderAll(){
+  const N = D.days.length, isDay = mode === 'day', sel = D.days[d];
+  const dayTot = i => A.reduce((s, a) => s + (a.mins[i] || 0), 0);
+  const val = a => isDay ? a.mins[d] : a.now;
+  const soFar = A.reduce((s, a) => s + a.now, 0), today = dayTot(d), prev = d ? dayTot(d - 1) : null;
+  const daysWithData = D.days.slice(0, d + 1).filter((_, i) => dayTot(i) > 0).length || 1, avg = soFar / daysWithData;
+  const ranked = A.map((a, i) => ({a, i})).sort((x, y) => val(y.a) - val(x.a)).filter(x => val(x.a) > 0);
+  const top = ranked[0] && ranked[0].a, isToday = d === N - 1;
+  const pc = pcf, chip = chipf;
+  $('navDateT').textContent = (isToday ? 'Today · ' : '') + sel.toLocaleDateString(undefined, {weekday: 'short', day: 'numeric', month: 'short'});
+  $('dayName').textContent = isDay ? (isToday ? 'Today · ' : '') + dstr(sel) : sstr(D.days[0]) + ' – ' + sstr(sel);
+  $('title').textContent = !top ? (isToday ? 'A fresh island today' : 'A quiet day') : isDay ? `${top.name} ${isToday ? 'leads today' : 'led the day'}` : `${top.name} is your Everest`;
+  const big = isDay ? today : soFar, bh = big / 60;
+  $('bigN').textContent = big < 60 ? Math.round(big) : bh >= 10 ? Math.round(bh) : bh.toFixed(1);
+  $('bigU').textContent = big < 60 ? 'm' : 'h';
+  $('bigK').textContent = isDay ? 'screen time' : 'screen time so far';
+  $('bigV').innerHTML = isDay && avg && daysWithData > 1 ? chip(pc(today, avg)) + ' <span style="font-weight:500;color:var(--mute);font-size:12px">vs avg</span>' : '';
+  const H = D.hours && D.hours[d];
+  const peakH = H ? H.indexOf(Math.max(...H)) : -1;
+  $('stats').innerHTML = (isDay
+    ? [['Tallest', top ? top.name : '–', top ? fmt(top.mins[d]) : ''], ['Peak hour', H && H[peakH] > 0 ? hrLabel(peakH) : '–', H && H[peakH] > 0 ? fmt(H[peakH]) : 'no detail'], ['Day before', prev == null ? '–' : fmt(prev), prev == null ? '' : (today >= prev ? '+' : '−') + fmt(Math.abs(today - prev))]]
+    : [['So far', fmt(soFar), (d + 1) + ' days'], ['Daily avg', fmt(avg), 'per day'], ['Tallest', top ? top.name : '–', top ? fmt(top.now) : '']])
+    .map(([k, v, s]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd><small>${esc(s)}</small></div>`).join('');
+
+  // hour by hour
+  $('hDay').textContent = isToday ? 'today' : sstr(sel);
+  if (H) {
+    const mx = Math.max(10, ...H), nowH = new Date().getHours();
+    $('hours').innerHTML = H.map((v, h) => `<div class="${h === peakH && v > 0 ? 'pk' : v <= 0 ? 'z' : ''}" style="height:${Math.max(3, v / mx * 100)}%" title="${hrLabel(h)}: ${fmt(v)}"></div>`).join('');
+    const am = H.slice(0, 12).reduce((s, v) => s + v, 0), pm = H.slice(12).reduce((s, v) => s + v, 0);
+    $('hNote').innerHTML = H[peakH] > 0 ? `Busiest around <b>${hrLabel(peakH)}</b>. ${Math.round(pm / Math.max(1, am + pm) * 100)}% of it after noon.` : (isToday ? 'No hours yet today. Bars fill in as you use your apps.' : 'No screen time on this day.');
+  } else { $('hours').innerHTML = new Array(24).fill('<div class="z" style="height:3px"></div>').join(''); $('hNote').textContent = 'Hourly detail appears once Accreta tracks this day.'; }
+
+  // top apps
+  $('topK').textContent = isDay ? (isToday ? 'Top apps today' : 'Top apps that day') : 'Top apps so far';
+  $('topT').textContent = fmt(big);
+  const t4 = ranked.slice(0, 5), tm = Math.max(1, ...t4.map(x => val(x.a)));
+  $('tops').innerHTML = t4.length ? t4.map(({a, i}) => `<p data-i="${i}" role="button" tabindex="0"><b><i class="dot" style="background:${CATS[a.cat]}"></i>${esc(a.name)}</b><span>${fmt(val(a))}</span><i><u style="width:${val(a) / tm * 100}%;background:${CATS[a.cat]}"></u></i></p>`).join('') : '<p class="empty">No apps used.</p>';
+  // split
+  const cats = {}; A.forEach(a => { const v = val(a); if (v > 0) cats[a.cat] = (cats[a.cat] || 0) + v; });
+  const ce = Object.entries(cats).sort((x, y) => y[1] - x[1]), cs = ce.reduce((s, x) => s + x[1], 0);
+  $('splitT').textContent = isDay ? (isToday ? 'today' : sstr(sel)) : 'so far';
+  $('split').innerHTML = ce.length ? ce.map(([c, v]) => `<div style="flex:${v};background:${CATS[c]}"></div>`).join('') : '<div style="flex:1;background:rgba(21,32,43,.07)"></div>';
+  $('legend').innerHTML = ce.slice(0, 3).map(([c, v]) => `<span><i class="dot" style="background:${CATS[c]}"></i>${c} ${Math.round(v / Math.max(1, cs) * 100)}%</span>`).join('');
+
+  tagEls.forEach((el, i) => { el.classList.toggle('on', i === focusI); el.querySelector('span').textContent = fmt(val(A[i])); });
+  REST(ranked, val);
+}
+$('list').addEventListener('click', e => { const r = e.target.closest('.row'); if (r) openApp(+r.dataset.i); });
+$('wbars').addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled) selectDate(fromIso(b.dataset.d)); });
+function fitIns(){
+  const P = document.querySelector('.chgP'), L = [...$('ins').children];
+  L.forEach(li => li.hidden = false);
+  if (innerWidth <= 1100) return;
+  for (let k = L.length - 1; k > 0 && P.scrollHeight > P.clientHeight + 1; k--) L[k].hidden = true;
+}
+function fitList(){
+  const box = $('list'), items = [...box.querySelectorAll('.row')];
+  items.forEach(el => el.hidden = false);
+  if (!wideLayout() || !items.length) { $('more').textContent = ''; return; }
+  const rows = Math.max(1, Math.floor((box.clientHeight + 4) / 50)), cap = rows * 2;
+  items.forEach((el, k) => el.hidden = k >= cap);
+  $('more').textContent = items.length > cap ? `+ ${items.length - cap} smaller ${items.length - cap === 1 ? 'mountain' : 'mountains'} not shown` : '';
+}
+addEventListener('resize', () => { if (page === 'insights') { fitList(); fitIns(); } });
+function topsAct(r){ if (r.dataset.i != null) openApp(+r.dataset.i); else { const p = PK[+r.dataset.p]; if (p && p.kind === 'd') selectDate(D.days[p.idx]); else focus(+r.dataset.p); } }
+$('tops').addEventListener('click', e => { const r = e.target.closest('p[data-i],p[data-p]'); if (r) topsAct(r); });
+$('tops').addEventListener('keydown', e => { const r = e.target.closest('p[data-i],p[data-p]'); if (r && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); topsAct(r); } });
+
+// ---------- controls
+const icon = on => $('playIcon').setAttribute('d', on ? 'M5 3h3.5v14H5zM11.5 3H15v14h-3.5z' : 'M5 3l12 7-12 7z');
+function setPlay(on){
+  clearInterval(playing); playing = null; icon(on); $('play').setAttribute('aria-label', on ? 'Pause' : 'Play the last 30 days');
+  if (!on || !D) return;
+  if (d >= D.days.length - 1) d = 0;
+  playing = setInterval(() => { d++; $('day').value = d; render(); if (d >= D.days.length - 1) setPlay(false); }, 380);
+  $('day').value = d; render();
+}
+$('play').onclick = () => setPlay(!playing);
+$('day').oninput = e => { setPlay(false); d = +e.target.value; render(); };
+const setMode = m => { mode = m; $('mTotal').setAttribute('aria-pressed', m === 'total'); $('mDay').setAttribute('aria-pressed', m === 'day'); render(); };
+$('mTotal').onclick = () => setMode('total'); $('mDay').onclick = () => setMode('day');
+function setSpin(on){ if (!ok) return; controls.autoRotate = on; $('spin').setAttribute('aria-pressed', on); }
+$('spin').onclick = () => setSpin(!controls.autoRotate);
+function setMove(on){
+  if (!ok) return;
+  $('mvB').setAttribute('aria-pressed', on); document.querySelector('.view').classList.toggle('moving', on);
+  controls.mouseButtons = {LEFT: on ? T.MOUSE.PAN : T.MOUSE.ROTATE, MIDDLE: T.MOUSE.DOLLY, RIGHT: on ? T.MOUSE.ROTATE : T.MOUSE.PAN};
+  controls.touches = {ONE: on ? T.TOUCH.PAN : T.TOUCH.ROTATE, TWO: T.TOUCH.DOLLY_PAN};
+  if (on) setSpin(false);
+}
+$('mvB').onclick = () => setMove($('mvB').getAttribute('aria-pressed') !== 'true');
+const zoom = f => { if (!ok) return; const off = camera.position.clone().sub(controls.target), d = Math.max(controls.minDistance, Math.min(controls.maxDistance, off.length() * f)); moveCam(controls.target.clone().add(off.setLength(d)), controls.target.clone()); };
+$('zinB').onclick = () => zoom(.78); $('zoutB').onclick = () => zoom(1.28);
+$('resetB').onclick = () => { focusI = -1; setMove(false); if (ok) moveCam(...homePos()); render(); };
+
+
+// ---------- settings + onboarding
+let ST = {};
+function sw(id, on, label){ return `<button class="sw" id="${id}" role="switch" aria-checked="${!!on}" aria-label="${label}"></button>`; }
+function renderSettings(){
+  const box = $('setMain');
+  if (!NATIVE) { box.style.display = 'none'; return; }
+  const granted = ST.permission === 'granted', desk = NATIVE.kind === 'desktop';
+  const since = ST.since ? sstr(fromIso(ST.since)) : null;
+  box.innerHTML = `<h3>Tracking</h3>
+    <div class="set"><div><b>${granted ? (ST.paused ? 'Paused' : 'Tracking is on') : 'Tracking is off'}</b><span>${granted ? (desk ? 'Notes the app in front every few seconds' + (since ? ', since ' + since : '') + '.' : 'Reading screen time from Android Usage access.') : (desk ? 'Allow Accreta to note which app is in front.' : 'Turn on Usage access so Accreta can read screen time.')}</span></div>
+    ${granted ? (desk ? sw('swTrack', !ST.paused, 'Tracking') : '<span class="chip down">Allowed</span>') : '<button class="dark" id="bAllow">Allow</button>'}</div>
+    ${desk ? `<div class="set"><div><b>Start with Windows</b><span>Runs quietly in the tray when you sign in.</span></div>${sw('swLogin', ST.openAtLogin, 'Start with Windows')}</div>
+    <div class="set"><div><b>Export</b><span>Save everything as a CSV file.</span></div><button id="bExport">Export</button></div>
+    <div class="set"><div><b>Clear all data</b><span>Deletes every day recorded on this PC.</span></div><button id="bClear">Clear</button></div>` : `<div class="set"><div><b>Change access</b><span>Open Android's Usage access settings.</span></div><button id="bAllow2">Open</button></div>`}`;
+  const on = (id, f) => { const el = $(id); if (el) el.onclick = f; };
+  on('bAllow', () => askAllow());
+  on('bAllow2', () => NATIVE.allow());
+  on('swTrack', async () => { await NATIVE.pause(!ST.paused); await refresh(); });
+  on('swLogin', async () => { await NATIVE.login(!ST.openAtLogin); await refresh(); });
+  on('bExport', () => NATIVE.exportCsv());
+  let armed = false;
+  on('bClear', async () => { if (!armed) { armed = true; $('bClear').textContent = 'Tap again to clear'; return; } await NATIVE.clear(); await refresh(); });
+}
+function setLive(){
+  const el = $('live');
+  if (!NATIVE) return;
+  el.style.display = 'inline-flex';
+  const live = ST.permission === 'granted' && !ST.paused;
+  el.classList.toggle('off', !live);
+  $('liveTxt').textContent = live ? 'Tracking' : ST.permission === 'granted' ? 'Paused' : 'Tracking off';
+}
+async function askAllow(){
+  if (NATIVE.kind === 'desktop') { await NATIVE.allow({openAtLogin: $('oLogin').checked}); $('onb').classList.remove('show'); await refresh(); }
+  else { $('oWait').style.display = 'block'; NATIVE.allow(); }
+}
+$('oAllow').onclick = askAllow;
+$('oPreview').onclick = () => { $('onb').classList.remove('show'); sessionStorageSafe('preview', '1'); };
+function sessionStorageSafe(k, v){ try { if (v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v); } catch (e) { return null; } }
+
+async function refresh(){
+  if (!NATIVE) return;
+  try { ST = await NATIVE.state(); } catch (e) { ST = {}; }
+  setLive(); renderSettings();
+  if (ST.permission === 'granted') {
+    $('onb').classList.remove('show');
+    let u = null; try { u = await NATIVE.usage(); } catch (e) {}
+    if (u) { const first = !loaded || (D && D.sample); setData(fromStore(u, NATIVE.kind === 'desktop' ? 'Tracked on this PC' : 'From this phone'), !first); loaded = true; if (first && ok) moveCam(...homePos()); }
+  } else if (!sessionStorageSafe('preview')) {
+    $('oLoginRow').style.display = NATIVE.kind === 'desktop' ? 'flex' : 'none';
+    if (NATIVE.kind === 'android') { $('oAllow').textContent = 'Turn on Usage access'; $('oText').textContent = 'Accreta turns your screen time into a living landscape. Android keeps a record of which apps you use; Usage access lets Accreta read it, including the past few days.'; }
+    $('onb').classList.add('show');
+  }
+}
+
+// ---------- loop
+function size(){
+  if (!ok) return;
+  const w = host.clientWidth, h = host.clientHeight; renderer.setSize(w, h); camera.aspect = w / h;
+  if (wideLayout()) { const a = openArea(); camera.setViewOffset(w, h, 0, Math.round(h / 2 - (a.top + a.bottom) / 2), w, h); } else camera.clearViewOffset();
+  camera.updateProjectionMatrix();
+}
+const ro = new ResizeObserver(size); ro.observe(host);
+let last = 0;
+function frame(now){
+  requestAnimationFrame(frame);
+  if (!ok || document.hidden || page !== 'island') return;
+  const dt = Math.min(.05, (now - last) / 1000 || 0); last = now;
+  let moved = false;
+  for (const a of LIVE) { const dl = a.tgt - a.cur; if (Math.abs(dl) > .01) { a.cur += dl * .13; moved = true; } else if (a.cur !== a.tgt) { a.cur = a.tgt; moved = true; } }
+  if (moved) { if (ghosts.length && ghosts.every(g => g.cur < .02)) { ghosts = []; liveSet(); } rebuild(); PK.forEach(a => a.lh = heightAt(a.x, a.z)); }
+  if (!RM) cloudsGrp.rotation.y += dt * .025;
+  { const cxz = Math.hypot(camera.position.x, camera.position.z) || 1, wp = new T.Vector3();
+    cloudsGrp.children.forEach(g => { g.getWorldPosition(wp); const dot = (wp.x * camera.position.x + wp.z * camera.position.z) / (cxz * (Math.hypot(wp.x, wp.z) || 1));
+      const o = 1 - smooth(.15, .6, dot); g.userData.m.opacity = o; g.visible = o > .02; g.traverse(m => { m.castShadow = o > .5; }); }); }
+  if (tween) {
+    const k = Math.min(1, (now - tween.s) / 1400), e = k < .5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2;
+    camera.position.lerpVectors(tween.p0, tween.p1, e); controls.target.lerpVectors(tween.t0, tween.t1, e);
+    if (k === 1) tween = null;
+  }
+  controls.update(); renderer.render(scene, camera); placeTags();
+}
+
+setData(sample());
+if (ok) { size(); const [p, t] = homePos(); camera.position.copy(p); controls.target.copy(t); PK.forEach(a => a.lh = heightAt(a.x, a.z)); }
+renderSettings();
+if (NATIVE) { refresh(); NATIVE.onUpdate(refresh); }
+
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
