@@ -62,7 +62,7 @@ The name comes from **accretion**: land that grows slowly, grain by grain. Your 
 
 ## Install
 
-Accreta runs on **Windows 10 and 11 (64-bit)**. Download it from the **[Accreta website](https://YOUR-GITHUB-USERNAME.github.io/accreta/#download)** or straight from the **[Releases page](../../releases/latest)**.
+Accreta runs on **Windows 10 and 11 (64-bit)**. Download it from the **[Accreta website](https://kamran4588.github.io/accreta/#download)** or straight from the **[Releases page](../../releases/latest)**.
 
 | File | Choose it if |
 |---|---|
@@ -100,7 +100,7 @@ More detail in the [privacy note](PRIVACY.md).
 
 ## Try it without installing
 
-Open **[Accreta in your browser](https://YOUR-GITHUB-USERNAME.github.io/accreta/app/)**. It runs with made-up sample data, so you can explore every screen before you install. (A browser can't see your other apps, so real tracking needs the Windows app.)
+Open **[Accreta in your browser](https://kamran4588.github.io/accreta/app/)**. It runs with made-up sample data, so you can explore every screen before you install. (A browser can't see your other apps, so real tracking needs the Windows app.)
 
 ## Build it yourself
 
